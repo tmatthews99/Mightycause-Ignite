@@ -2,7 +2,7 @@
 // Chat Store (Zustand) — AI Co-Founder conversation state
 // ============================================================
 import { create } from 'zustand';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'expo-crypto';
 import { sendChatMessage, getWelcomeMessage } from '../services/chat';
 import type { ChatMessage, ChatState } from '../types';
 
@@ -13,7 +13,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
 
   sendMessage: async (content: string, isVoice = false) => {
     const userMessage: ChatMessage = {
-      id: uuidv4(),
+      id: randomUUID(),
       role: 'user',
       content,
       timestamp: Date.now(),
@@ -34,7 +34,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       }));
     } catch {
       const errorMessage: ChatMessage = {
-        id: uuidv4(),
+        id: randomUUID(),
         role: 'system',
         content: "I'm having trouble connecting right now. Please try again!",
         timestamp: Date.now(),

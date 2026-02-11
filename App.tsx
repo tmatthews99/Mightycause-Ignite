@@ -32,6 +32,7 @@ const LightNavTheme = {
     card: COLORS.white,
     text: COLORS.text.dark,
     border: 'rgba(15,23,42,0.06)',
+    notification: COLORS.accent[500],
   },
 };
 
@@ -44,6 +45,7 @@ const DarkNavTheme = {
     card: COLORS.surface.dark,
     text: COLORS.text.primary,
     border: 'rgba(148,163,184,0.1)',
+    notification: COLORS.accent[400],
   },
 };
 

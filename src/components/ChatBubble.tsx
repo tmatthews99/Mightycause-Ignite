@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
   userBubble: {
     backgroundColor: COLORS.primary[600],
     borderBottomRightRadius: 4,
-    marginLeft: 'auto',
+    alignSelf: 'flex-end',
   },
   aiBubble: {
     borderBottomLeftRadius: 4,

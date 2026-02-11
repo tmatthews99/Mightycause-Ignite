@@ -60,10 +60,10 @@ const MOCK_SUGGESTIONS: GrowSuggestion[] = [
 ];
 
 const CATEGORY_CONFIG = {
-  social: { icon: 'share-social' as const, color: COLORS.primary[500] },
-  email: { icon: 'mail' as const, color: COLORS.success[500] },
-  content: { icon: 'videocam' as const, color: COLORS.accent[500] },
-  event: { icon: 'calendar' as const, color: '#f59e0b' },
+  social: { icon: 'share-social' as const, color: COLORS.primary[500], bgColor: 'rgba(59,130,246,0.08)' },
+  email: { icon: 'mail' as const, color: COLORS.success[500], bgColor: 'rgba(34,197,94,0.08)' },
+  content: { icon: 'videocam' as const, color: COLORS.accent[500], bgColor: 'rgba(139,92,246,0.08)' },
+  event: { icon: 'calendar' as const, color: '#f59e0b', bgColor: 'rgba(245,158,11,0.08)' },
 };
 
 function SuggestionCard({
@@ -91,7 +91,7 @@ function SuggestionCard({
         <View
           style={[
             styles.categoryBadge,
-            { backgroundColor: `${config.color}15` },
+            { backgroundColor: config.bgColor },
           ]}
         >
           <Ionicons name={config.icon} size={14} color={config.color} />

@@ -4,7 +4,7 @@
 import { AI_CONFIG, APP_CONFIG } from '../constants/config';
 import apiClient from './api';
 import type { ChatMessage } from '../types';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'expo-crypto';
 
 // ── Mock Responses (used when Rails API unavailable) ────────
 const MOCK_AI_RESPONSES: string[] = [
@@ -38,7 +38,7 @@ export async function sendChatMessage(
     );
 
     return {
-      id: uuidv4(),
+      id: randomUUID(),
       role: 'ai',
       content: response.data.message,
       timestamp: Date.now(),
@@ -48,7 +48,7 @@ export async function sendChatMessage(
     await new Promise((resolve) => setTimeout(resolve, 800 + Math.random() * 1200));
 
     return {
-      id: uuidv4(),
+      id: randomUUID(),
       role: 'ai',
       content: getMockResponse(),
       timestamp: Date.now(),
@@ -81,7 +81,7 @@ export async function transcribeAudio(audioUri: string): Promise<string> {
 // ── Welcome Message ─────────────────────────────────────────
 export function getWelcomeMessage(): ChatMessage {
   return {
-    id: uuidv4(),
+    id: randomUUID(),
     role: 'ai',
     content: `Hey there! I'm your AI co-founder. ${APP_CONFIG.WELCOME_PROMPT} 🌍`,
     timestamp: Date.now(),

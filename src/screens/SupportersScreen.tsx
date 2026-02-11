@@ -5,7 +5,7 @@ import React from 'react';
 import {
   View,
   Text,
-  FlatList,
+  ScrollView,
   StyleSheet,
   useColorScheme,
   SectionList,
@@ -228,16 +228,15 @@ export default function SupportersScreen() {
         renderItem={({ item, section }) => {
           if (section.title === 'Top Supporters') {
             return (
-              <FlatList
+              <ScrollView
                 horizontal
-                data={MOCK_TOP_SUPPORTERS}
-                renderItem={({ item: supporter }) => (
-                  <TopSupporterCard supporter={supporter} />
-                )}
-                keyExtractor={(s) => s.id}
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.topSupportersList}
-              />
+              >
+                {MOCK_TOP_SUPPORTERS.map((supporter) => (
+                  <TopSupporterCard key={supporter.id} supporter={supporter} />
+                ))}
+              </ScrollView>
             );
           }
           const post = MOCK_POSTS.find((p) => p.id === item);
