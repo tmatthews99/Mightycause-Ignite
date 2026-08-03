@@ -1,10 +1,17 @@
 // ============================================================
-// Live Impact Counter — "$X raised · Y impact"
+// Live Impact Counter — "$X raised · Y impact" with animations
 // ============================================================
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, useColorScheme } from 'react-native';
+import { View, StyleSheet, Animated, useColorScheme } from 'react-native';
+import AnimatedCounter from './AnimatedCounter';
 import { useDonationStore } from '../stores/donationStore';
 import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants/theme';
+
+const formatCurrency = (amount: number): string => {
+  if (amount >= 1_000_000) return `${(amount / 1_000_000).toFixed(1)}M`;
+  if (amount >= 1_000) return `${(amount / 1_000).toFixed(1)}K`;
+  return amount.toLocaleString();
+};
 
 export default function ImpactCounter() {
   const colorScheme = useColorScheme();
@@ -33,12 +40,6 @@ export default function ImpactCounter() {
     }
   }, [totalRaised, scaleAnim]);
 
-  const formatCurrency = (amount: number): string => {
-    if (amount >= 1_000_000) return `$${(amount / 1_000_000).toFixed(1)}M`;
-    if (amount >= 1_000) return `$${(amount / 1_000).toFixed(1)}K`;
-    return `$${amount.toLocaleString()}`;
-  };
-
   return (
     <Animated.View
       style={[
@@ -52,38 +53,42 @@ export default function ImpactCounter() {
       ]}
     >
       <View style={styles.statGroup}>
-        <Text style={[styles.amount, { color: COLORS.success[400] }]}>
-          {formatCurrency(totalRaised)}
-        </Text>
-        <Text
+        <AnimatedCounter
+          value={totalRaised}
+          prefix="$"
+          style={[styles.amount, { color: COLORS.success[400] }]}
+          formatter={formatCurrency}
+          duration={800}
+        />
+        <AnimatedCounter
+          value={0}
           style={[
             styles.label,
             { color: isDark ? COLORS.text.secondary : COLORS.text.muted },
           ]}
-        >
-          raised
-        </Text>
+          formatter={() => 'raised'}
+        />
       </View>
 
       <View style={styles.divider} />
 
       <View style={styles.statGroup}>
-        <Text
+        <AnimatedCounter
+          value={impactCount}
           style={[
             styles.amount,
             { color: isDark ? COLORS.accent[400] : COLORS.accent[600] },
           ]}
-        >
-          {impactCount}
-        </Text>
-        <Text
+          duration={800}
+        />
+        <AnimatedCounter
+          value={0}
           style={[
             styles.label,
             { color: isDark ? COLORS.text.secondary : COLORS.text.muted },
           ]}
-        >
-          impact
-        </Text>
+          formatter={() => 'impact'}
+        />
       </View>
     </Animated.View>
   );

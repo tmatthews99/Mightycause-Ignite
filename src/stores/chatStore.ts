@@ -4,6 +4,7 @@
 import { create } from 'zustand';
 import { randomUUID } from 'expo-crypto';
 import { sendChatMessage, getWelcomeMessage } from '../services/chat';
+import { saveMessages, loadMessages, clearPersistedMessages } from '../services/chatPersistence';
 import type { ChatMessage, ChatState } from '../types';
 
 export const useChatStore = create<ChatState>((set, get) => ({
@@ -28,10 +29,11 @@ export const useChatStore = create<ChatState>((set, get) => ({
     try {
       const aiResponse = await sendChatMessage(content, get().messages);
 
-      set((state) => ({
-        messages: [...state.messages, aiResponse],
-        isLoading: false,
-      }));
+      set((state) => {
+        const updated = [...state.messages, aiResponse];
+        saveMessages(updated);
+        return { messages: updated, isLoading: false };
+      });
     } catch {
       const errorMessage: ChatMessage = {
         id: randomUUID(),
@@ -52,6 +54,14 @@ export const useChatStore = create<ChatState>((set, get) => ({
   },
 
   clearMessages: () => {
+    clearPersistedMessages();
     set({ messages: [getWelcomeMessage()] });
   },
 }));
+
+// Hydrate from AsyncStorage on app start
+loadMessages().then((persisted) => {
+  if (persisted.length > 0) {
+    useChatStore.setState({ messages: persisted });
+  }
+});
