@@ -1,7 +1,7 @@
 // ============================================================
 // Mightycause Ignite — App Entry Point
 // ============================================================
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { View, useColorScheme } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
@@ -9,11 +9,13 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import TabNavigator from './src/navigation/TabNavigator';
+import WelcomeScreen from './src/screens/WelcomeScreen';
 import ConfettiOverlay from './src/components/ConfettiOverlay';
 import DonationToast from './src/components/DonationToast';
 import ErrorBoundary from './src/components/ErrorBoundary';
 import { useActionCable } from './src/hooks/useActionCable';
 import { useDonationSimulator } from './src/hooks/useDonationSimulator';
+import { useFirstLaunch } from './src/hooks/useFirstLaunch';
 import { COLORS } from './src/constants/theme';
 
 // ── TanStack Query Client ───────────────────────────────────
@@ -55,11 +57,24 @@ const DarkNavTheme = {
 
 // ── Inner App (uses hooks that need providers above) ────────
 function AppInner() {
+  const isFirstLaunch = useFirstLaunch();
+  const [showWelcome, setShowWelcome] = useState(true);
+
   // Connect to Action Cable for realtime donation updates
   useActionCable();
 
   // Demo mode: simulate incoming donations every 8–25 seconds
   useDonationSimulator(true);
+
+  const handleGetStarted = useCallback(() => {
+    setShowWelcome(false);
+  }, []);
+
+  // Show welcome screen on first launch
+  if (isFirstLaunch === null) return null; // still loading
+  if (isFirstLaunch && showWelcome) {
+    return <WelcomeScreen onGetStarted={handleGetStarted} />;
+  }
 
   return (
     <View style={{ flex: 1 }}>

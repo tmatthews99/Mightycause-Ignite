@@ -1,18 +1,20 @@
 // ============================================================
-// Bottom Tab Navigator — 5 tabs
+// Bottom Tab Navigator — 5 tabs + haptic feedback
 // ============================================================
 import React from 'react';
-import { StyleSheet, useColorScheme, Platform, View } from 'react-native';
+import { StyleSheet, useColorScheme, Platform, View, Text } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import HomeScreen from '../screens/HomeScreen';
 import MoneyScreen from '../screens/MoneyScreen';
 import ImpactScreen from '../screens/ImpactScreen';
 import SupportersScreen from '../screens/SupportersScreen';
 import GrowScreen from '../screens/GrowScreen';
 import FloatingMic from '../components/FloatingMic';
+import { useDonationStore } from '../stores/donationStore';
 import type { RootTabParamList } from '../types';
-import { COLORS } from '../constants/theme';
+import { COLORS, FONT_SIZES } from '../constants/theme';
 
 const Tab = createBottomTabNavigator<RootTabParamList>();
 
@@ -27,6 +29,24 @@ const TAB_ICONS: Record<
   Grow: { focused: 'rocket', default: 'rocket-outline' },
 };
 
+function MoneyTabIcon({ focused, color, size }: { focused: boolean; color: string; size: number }) {
+  const donationCount = useDonationStore((s) => s.donations.length);
+  const iconName = focused ? TAB_ICONS.Money.focused : TAB_ICONS.Money.default;
+
+  return (
+    <View>
+      <Ionicons name={iconName} size={size} color={color} />
+      {donationCount > 0 && (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>
+            {donationCount > 99 ? '99+' : donationCount}
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
 export default function TabNavigator() {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
@@ -37,6 +57,9 @@ export default function TabNavigator() {
         screenOptions={({ route }) => ({
           headerShown: false,
           tabBarIcon: ({ focused, color, size }) => {
+            if (route.name === 'Money') {
+              return <MoneyTabIcon focused={focused} color={color} size={size} />;
+            }
             const icons = TAB_ICONS[route.name];
             const iconName = focused ? icons.focused : icons.default;
             return <Ionicons name={iconName} size={size} color={color} />;
@@ -57,6 +80,11 @@ export default function TabNavigator() {
             fontWeight: '600',
           },
         })}
+        screenListeners={{
+          tabPress: () => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          },
+        }}
       >
         <Tab.Screen name="Home" component={HomeScreen} />
         <Tab.Screen name="Money" component={MoneyScreen} />
@@ -65,7 +93,6 @@ export default function TabNavigator() {
         <Tab.Screen name="Grow" component={GrowScreen} />
       </Tab.Navigator>
 
-      {/* Floating Mic — visible on ALL screens */}
       <FloatingMic />
     </View>
   );
@@ -74,5 +101,22 @@ export default function TabNavigator() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: -10,
+    backgroundColor: '#ef4444',
+    borderRadius: 10,
+    minWidth: 18,
+    height: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  badgeText: {
+    color: COLORS.white,
+    fontSize: FONT_SIZES.xs - 2,
+    fontWeight: '700',
   },
 });
