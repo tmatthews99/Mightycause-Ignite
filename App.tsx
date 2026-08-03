@@ -3,13 +3,16 @@
 // ============================================================
 import React from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { useColorScheme } from 'react-native';
+import { View, useColorScheme } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import TabNavigator from './src/navigation/TabNavigator';
+import ConfettiOverlay from './src/components/ConfettiOverlay';
+import DonationToast from './src/components/DonationToast';
 import { useActionCable } from './src/hooks/useActionCable';
+import { useDonationSimulator } from './src/hooks/useDonationSimulator';
 import { COLORS } from './src/constants/theme';
 
 // ── TanStack Query Client ───────────────────────────────────
@@ -54,7 +57,16 @@ function AppInner() {
   // Connect to Action Cable for realtime donation updates
   useActionCable();
 
-  return <TabNavigator />;
+  // Demo mode: simulate incoming donations every 8–25 seconds
+  useDonationSimulator(true);
+
+  return (
+    <View style={{ flex: 1 }}>
+      <TabNavigator />
+      <DonationToast />
+      <ConfettiOverlay />
+    </View>
+  );
 }
 
 // ── Main App ────────────────────────────────────────────────
