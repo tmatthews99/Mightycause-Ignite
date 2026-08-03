@@ -1,63 +1,27 @@
 // ============================================================
 // Screen 5 — Grow (Daily AI Suggestion Cards)
 // ============================================================
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
   Pressable,
   StyleSheet,
   useColorScheme,
-  Animated,
+  RefreshControl,
+  FlatList,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import {
+  useGrowSuggestionsQuery,
+  useAcceptSuggestion,
+  useDismissSuggestion,
+} from '../hooks/useGrowSuggestions';
+import { ListSkeleton } from '../components/SkeletonLoader';
 import type { GrowSuggestion } from '../types';
 import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants/theme';
-
-// ── Mock Suggestions ────────────────────────────────────────
-const MOCK_SUGGESTIONS: GrowSuggestion[] = [
-  {
-    id: '1',
-    title: 'Post at 7pm for 4x shares',
-    description:
-      'Your audience is most active between 7-9pm. I can create a compelling post about your latest milestone. Want me to draft it?',
-    action: 'Create Post',
-    category: 'social',
-    estimatedImpact: '4x more shares',
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: '2',
-    title: 'Send thank-you emails',
-    description:
-      "You have 3 new donors who haven't been thanked yet. A personalized email can increase repeat donations by 40%.",
-    action: 'Draft Emails',
-    category: 'email',
-    estimatedImpact: '40% repeat rate',
-    createdAt: new Date(Date.now() - 86_400_000).toISOString(),
-  },
-  {
-    id: '3',
-    title: 'Share a behind-the-scenes video',
-    description:
-      'Videos showing your work get 3x engagement. Record a quick 30-second clip showing impact in action.',
-    action: 'Record Video',
-    category: 'content',
-    estimatedImpact: '3x engagement',
-    createdAt: new Date(Date.now() - 172_800_000).toISOString(),
-  },
-  {
-    id: '4',
-    title: 'Host a virtual coffee chat',
-    description:
-      'Invite your top 5 supporters to a casual Zoom call. Personal connections increase average donation by 60%.',
-    action: 'Schedule Event',
-    category: 'event',
-    estimatedImpact: '60% avg increase',
-    createdAt: new Date(Date.now() - 259_200_000).toISOString(),
-  },
-];
 
 const CATEGORY_CONFIG = {
   social: { icon: 'share-social' as const, color: COLORS.primary[500], bgColor: 'rgba(59,130,246,0.08)' },
@@ -86,7 +50,6 @@ function SuggestionCard({
         { backgroundColor: isDark ? COLORS.surface.card : COLORS.white },
       ]}
     >
-      {/* Category badge */}
       <View style={styles.cardTop}>
         <View
           style={[
@@ -112,7 +75,6 @@ function SuggestionCard({
         </View>
       </View>
 
-      {/* Content */}
       <Text
         style={[
           styles.cardTitle,
@@ -130,7 +92,6 @@ function SuggestionCard({
         {suggestion.description}
       </Text>
 
-      {/* Actions */}
       <View style={styles.cardActions}>
         <Pressable
           style={[styles.acceptButton, { backgroundColor: config.color }]}
@@ -162,17 +123,28 @@ export default function GrowScreen() {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
   const bgColor = isDark ? COLORS.surface.dark : COLORS.surface.light;
-  const [suggestions, setSuggestions] = useState(MOCK_SUGGESTIONS);
   const [acceptedCount, setAcceptedCount] = useState(0);
 
-  const handleAccept = (id: string) => {
-    setAcceptedCount((c) => c + 1);
-    setSuggestions((prev) => prev.filter((s) => s.id !== id));
-  };
+  const { data: suggestions, isLoading, refetch, isRefetching } = useGrowSuggestionsQuery();
+  const acceptMutation = useAcceptSuggestion();
+  const dismissMutation = useDismissSuggestion();
 
-  const handleDismiss = (id: string) => {
-    setSuggestions((prev) => prev.filter((s) => s.id !== id));
-  };
+  const handleAccept = useCallback((id: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setAcceptedCount((c) => c + 1);
+    acceptMutation.mutate(id);
+  }, [acceptMutation]);
+
+  const handleDismiss = useCallback((id: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    dismissMutation.mutate(id);
+  }, [dismissMutation]);
+
+  const onRefresh = useCallback(() => {
+    refetch();
+  }, [refetch]);
+
+  const items = suggestions ?? [];
 
   return (
     <SafeAreaView
@@ -205,9 +177,11 @@ export default function GrowScreen() {
         </View>
       )}
 
-      {suggestions.length > 0 ? (
-        <Animated.FlatList
-          data={suggestions}
+      {isLoading && !suggestions ? (
+        <ListSkeleton count={3} />
+      ) : items.length > 0 ? (
+        <FlatList
+          data={items}
           renderItem={({ item }) => (
             <SuggestionCard
               suggestion={item}
@@ -218,6 +192,13 @@ export default function GrowScreen() {
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefetching}
+              onRefresh={onRefresh}
+              tintColor={COLORS.primary[500]}
+            />
+          }
         />
       ) : (
         <View style={styles.emptyState}>

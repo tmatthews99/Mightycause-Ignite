@@ -1,13 +1,14 @@
 // ============================================================
 // Screen 1 — Home / AI Co-Founder Chat
 // ============================================================
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useCallback } from 'react';
 import {
   View,
   FlatList,
   TextInput,
   Pressable,
   KeyboardAvoidingView,
+  Keyboard,
   Platform,
   StyleSheet,
   useColorScheme,
@@ -50,24 +51,25 @@ export default function HomeScreen() {
     }
   }, [messages.length, isLoading]);
 
-  const handleSend = async () => {
+  const handleSend = useCallback(async () => {
     const text = inputText.trim();
     if (!text) return;
     setInputText('');
+    Keyboard.dismiss();
     await sendMessage(text);
-  };
+  }, [inputText, sendMessage]);
 
-  const handleSpeak = (text: string) => {
+  const handleSpeak = useCallback((text: string) => {
     if (isSpeaking) {
       stop();
     } else {
       speak(text);
     }
-  };
+  }, [isSpeaking, speak, stop]);
 
-  const renderMessage = ({ item }: { item: ChatMessage }) => (
+  const renderMessage = useCallback(({ item }: { item: ChatMessage }) => (
     <ChatBubble message={item} onSpeakPress={handleSpeak} />
-  );
+  ), [handleSpeak]);
 
   const bgColor = isDark ? COLORS.surface.dark : COLORS.surface.light;
   const inputBg = isDark ? COLORS.surface.card : COLORS.white;
@@ -92,6 +94,8 @@ export default function HomeScreen() {
           contentContainerStyle={styles.messageList}
           showsVerticalScrollIndicator={false}
           ListFooterComponent={isLoading ? <TypingIndicator /> : null}
+          keyboardDismissMode="interactive"
+          onScrollBeginDrag={Keyboard.dismiss}
         />
 
         {/* Text Input Bar */}

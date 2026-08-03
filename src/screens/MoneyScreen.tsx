@@ -1,7 +1,7 @@
 // ============================================================
 // Screen 2 — Money (Live Donations)
 // ============================================================
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -10,10 +10,12 @@ import {
   Pressable,
   useColorScheme,
   Animated,
+  RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useDonationStore } from '../stores/donationStore';
+import { HeroSkeleton, ListSkeleton } from '../components/SkeletonLoader';
 import type { Donation } from '../types';
 import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants/theme';
 
@@ -120,11 +122,19 @@ export default function MoneyScreen() {
   const isDark = colorScheme === 'dark';
   const donations = useDonationStore((s) => s.donations);
   const totalRaised = useDonationStore((s) => s.totalRaised);
+  const isLoading = useDonationStore((s) => s.isLoading);
   const fetchDonations = useDonationStore((s) => s.fetchDonations);
   const [newDonationIds, setNewDonationIds] = useState<Set<string>>(new Set());
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     fetchDonations();
+  }, [fetchDonations]);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await fetchDonations();
+    setRefreshing(false);
   }, [fetchDonations]);
 
   // Track new donations for animation
@@ -148,6 +158,15 @@ export default function MoneyScreen() {
   };
 
   const bgColor = isDark ? COLORS.surface.dark : COLORS.surface.light;
+
+  if (isLoading && donations.length === 0) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: bgColor }]} edges={['top']}>
+        <HeroSkeleton />
+        <ListSkeleton count={4} />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: bgColor }]} edges={['top']}>
@@ -173,6 +192,21 @@ export default function MoneyScreen() {
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={COLORS.primary[500]}
+          />
+        }
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <Ionicons name="wallet-outline" size={48} color={COLORS.text.muted} />
+            <Text style={[styles.emptyText, { color: COLORS.text.muted }]}>
+              No donations yet. Share your page to start receiving support!
+            </Text>
+          </View>
+        }
       />
     </SafeAreaView>
   );
@@ -285,5 +319,16 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZES.sm,
     fontWeight: '600',
     color: COLORS.primary[500],
+  },
+  emptyState: {
+    alignItems: 'center',
+    paddingTop: SPACING.xxl,
+    paddingHorizontal: SPACING.xl,
+  },
+  emptyText: {
+    fontSize: FONT_SIZES.md,
+    textAlign: 'center',
+    marginTop: SPACING.md,
+    lineHeight: 22,
   },
 });

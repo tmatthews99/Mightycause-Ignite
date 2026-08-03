@@ -1,7 +1,7 @@
 // ============================================================
 // Screen 4 — Supporters (Private Donor Feed)
 // ============================================================
-import React from 'react';
+import React, { useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,63 +9,14 @@ import {
   StyleSheet,
   useColorScheme,
   SectionList,
+  RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useTopSupportersQuery, useSupporterPostsQuery } from '../hooks/useSupporters';
+import { ListSkeleton } from '../components/SkeletonLoader';
 import type { Supporter, SupporterPost } from '../types';
 import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants/theme';
-
-// ── Mock Data ───────────────────────────────────────────────
-const MOCK_TOP_SUPPORTERS: Supporter[] = [
-  {
-    id: '1',
-    name: 'Emily Davis',
-    totalDonated: 500,
-    tier: 'gold',
-    lastDonation: new Date(Date.now() - 86_400_000).toISOString(),
-  },
-  {
-    id: '2',
-    name: 'Mike Chen',
-    totalDonated: 325,
-    tier: 'silver',
-    lastDonation: new Date(Date.now() - 172_800_000).toISOString(),
-  },
-  {
-    id: '3',
-    name: 'Sarah Johnson',
-    totalDonated: 200,
-    tier: 'silver',
-    lastDonation: new Date(Date.now() - 259_200_000).toISOString(),
-  },
-];
-
-const MOCK_POSTS: SupporterPost[] = [
-  {
-    id: '1',
-    supporterId: '1',
-    supporterName: 'Emily Davis',
-    content: "So proud to support this initiative! Can't wait to see more kids get laptops.",
-    reactions: 12,
-    createdAt: new Date(Date.now() - 3_600_000).toISOString(),
-  },
-  {
-    id: '2',
-    supporterId: '2',
-    supporterName: 'Mike Chen',
-    content: 'Just donated again — matching my friend\'s contribution! Who else is in?',
-    reactions: 8,
-    createdAt: new Date(Date.now() - 7_200_000).toISOString(),
-  },
-  {
-    id: '3',
-    supporterId: '3',
-    supporterName: 'Sarah Johnson',
-    content: 'Shared your story with my book club. Three new donors incoming!',
-    reactions: 15,
-    createdAt: new Date(Date.now() - 86_400_000).toISOString(),
-  },
-];
 
 const TIER_COLORS = {
   bronze: '#CD7F32',
@@ -190,6 +141,28 @@ export default function SupportersScreen() {
   const isDark = colorScheme === 'dark';
   const bgColor = isDark ? COLORS.surface.dark : COLORS.surface.light;
 
+  const {
+    data: topSupporters,
+    isLoading: loadingSupporters,
+    refetch: refetchSupporters,
+    isRefetching: isRefetchingSupporters,
+  } = useTopSupportersQuery();
+
+  const {
+    data: posts,
+    isLoading: loadingPosts,
+    refetch: refetchPosts,
+    isRefetching: isRefetchingPosts,
+  } = useSupporterPostsQuery();
+
+  const isLoading = loadingSupporters || loadingPosts;
+  const isRefetching = isRefetchingSupporters || isRefetchingPosts;
+
+  const onRefresh = useCallback(() => {
+    refetchSupporters();
+    refetchPosts();
+  }, [refetchSupporters, refetchPosts]);
+
   const sections = [
     {
       title: 'Top Supporters',
@@ -197,7 +170,7 @@ export default function SupportersScreen() {
     },
     {
       title: 'Community Feed',
-      data: MOCK_POSTS.map((p) => p.id),
+      data: (posts ?? []).map((p) => p.id),
     },
   ];
 
@@ -212,40 +185,59 @@ export default function SupportersScreen() {
         Supporters
       </Text>
 
-      <SectionList
-        sections={sections}
-        keyExtractor={(item) => item}
-        renderSectionHeader={({ section }) => (
-          <Text
-            style={[
-              styles.sectionTitle,
-              { color: isDark ? COLORS.text.secondary : COLORS.text.muted },
-            ]}
-          >
-            {section.title}
-          </Text>
-        )}
-        renderItem={({ item, section }) => {
-          if (section.title === 'Top Supporters') {
-            return (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.topSupportersList}
-              >
-                {MOCK_TOP_SUPPORTERS.map((supporter) => (
-                  <TopSupporterCard key={supporter.id} supporter={supporter} />
-                ))}
-              </ScrollView>
-            );
+      {isLoading && !topSupporters && !posts ? (
+        <ListSkeleton count={4} />
+      ) : (
+        <SectionList
+          sections={sections}
+          keyExtractor={(item) => item}
+          renderSectionHeader={({ section }) => (
+            <Text
+              style={[
+                styles.sectionTitle,
+                { color: isDark ? COLORS.text.secondary : COLORS.text.muted },
+              ]}
+            >
+              {section.title}
+            </Text>
+          )}
+          renderItem={({ item, section }) => {
+            if (section.title === 'Top Supporters') {
+              return (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.topSupportersList}
+                >
+                  {(topSupporters ?? []).map((supporter) => (
+                    <TopSupporterCard key={supporter.id} supporter={supporter} />
+                  ))}
+                </ScrollView>
+              );
+            }
+            const post = (posts ?? []).find((p) => p.id === item);
+            return post ? <PostCard post={post} /> : null;
+          }}
+          contentContainerStyle={styles.list}
+          showsVerticalScrollIndicator={false}
+          stickySectionHeadersEnabled={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefetching}
+              onRefresh={onRefresh}
+              tintColor={COLORS.primary[500]}
+            />
           }
-          const post = MOCK_POSTS.find((p) => p.id === item);
-          return post ? <PostCard post={post} /> : null;
-        }}
-        contentContainerStyle={styles.list}
-        showsVerticalScrollIndicator={false}
-        stickySectionHeadersEnabled={false}
-      />
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
+              <Ionicons name="people-outline" size={48} color={COLORS.text.muted} />
+              <Text style={[styles.emptyText, { color: COLORS.text.muted }]}>
+                No supporters yet. Share your cause to find your first donors!
+              </Text>
+            </View>
+          }
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -386,5 +378,16 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZES.sm,
     color: COLORS.text.muted,
     fontWeight: '600',
+  },
+  emptyState: {
+    alignItems: 'center',
+    paddingTop: SPACING.xxl,
+    paddingHorizontal: SPACING.xl,
+  },
+  emptyText: {
+    fontSize: FONT_SIZES.md,
+    textAlign: 'center',
+    marginTop: SPACING.md,
+    lineHeight: 22,
   },
 });

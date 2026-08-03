@@ -11,6 +11,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import TabNavigator from './src/navigation/TabNavigator';
 import ConfettiOverlay from './src/components/ConfettiOverlay';
 import DonationToast from './src/components/DonationToast';
+import ErrorBoundary from './src/components/ErrorBoundary';
 import { useActionCable } from './src/hooks/useActionCable';
 import { useDonationSimulator } from './src/hooks/useDonationSimulator';
 import { COLORS } from './src/constants/theme';
@@ -75,17 +76,19 @@ export default function App() {
   const isDark = colorScheme === 'dark';
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <QueryClientProvider client={queryClient}>
-          <NavigationContainer
-            theme={isDark ? DarkNavTheme : LightNavTheme}
-          >
-            <StatusBar style="auto" />
-            <AppInner />
-          </NavigationContainer>
-        </QueryClientProvider>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <ErrorBoundary>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <SafeAreaProvider>
+          <QueryClientProvider client={queryClient}>
+            <NavigationContainer
+              theme={isDark ? DarkNavTheme : LightNavTheme}
+            >
+              <StatusBar style="auto" />
+              <AppInner />
+            </NavigationContainer>
+          </QueryClientProvider>
+        </SafeAreaProvider>
+      </GestureHandlerRootView>
+    </ErrorBoundary>
   );
 }

@@ -1,7 +1,7 @@
 // ============================================================
 // Screen 3 — Impact (AI-Generated Shareable Content)
 // ============================================================
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -12,51 +12,14 @@ import {
   useColorScheme,
   Share,
   Alert,
+  RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useImpactItemsQuery } from '../hooks/useImpactItems';
+import { ListSkeleton } from '../components/SkeletonLoader';
 import type { ImpactItem } from '../types';
 import { COLORS, SPACING, FONT_SIZES, BORDER_RADIUS } from '../constants/theme';
-
-// ── Mock Impact Data ────────────────────────────────────────
-const MOCK_IMPACT: ImpactItem[] = [
-  {
-    id: '1',
-    type: 'graphic',
-    title: 'Your First $1,000!',
-    description: "You've raised $1,000 — that's 20 kids with new laptops! Share this milestone.",
-    imageUrl: 'https://picsum.photos/seed/impact1/400/500',
-    shareUrl: 'https://mightycause.com/share/milestone-1',
-    createdAt: new Date(Date.now() - 3_600_000).toISOString(),
-  },
-  {
-    id: '2',
-    type: 'reel',
-    title: 'Community Spotlight',
-    description: 'Meet the first student who received a laptop through your program.',
-    imageUrl: 'https://picsum.photos/seed/impact2/400/500',
-    shareUrl: 'https://mightycause.com/share/spotlight-1',
-    createdAt: new Date(Date.now() - 86_400_000).toISOString(),
-  },
-  {
-    id: '3',
-    type: 'story',
-    title: 'Week in Review',
-    description: 'This week: 5 new donors, $340 raised, and 7 laptops delivered!',
-    imageUrl: 'https://picsum.photos/seed/impact3/400/500',
-    shareUrl: 'https://mightycause.com/share/weekly-1',
-    createdAt: new Date(Date.now() - 172_800_000).toISOString(),
-  },
-  {
-    id: '4',
-    type: 'graphic',
-    title: 'Thank You Card',
-    description: 'A personalized thank-you graphic for your top supporter.',
-    imageUrl: 'https://picsum.photos/seed/impact4/400/500',
-    shareUrl: 'https://mightycause.com/share/thankyou-1',
-    createdAt: new Date(Date.now() - 259_200_000).toISOString(),
-  },
-];
 
 function ImpactCard({ item }: { item: ImpactItem }) {
   const colorScheme = useColorScheme();
@@ -147,6 +110,11 @@ export default function ImpactScreen() {
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
   const bgColor = isDark ? COLORS.surface.dark : COLORS.surface.light;
+  const { data: items, isLoading, refetch, isRefetching } = useImpactItemsQuery();
+
+  const onRefresh = useCallback(() => {
+    refetch();
+  }, [refetch]);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: bgColor }]} edges={['top']}>
@@ -167,13 +135,32 @@ export default function ImpactScreen() {
         AI-generated content ready to share
       </Text>
 
-      <FlatList
-        data={MOCK_IMPACT}
-        renderItem={({ item }) => <ImpactCard item={item} />}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
-        showsVerticalScrollIndicator={false}
-      />
+      {isLoading && !items ? (
+        <ListSkeleton count={3} />
+      ) : (
+        <FlatList
+          data={items ?? []}
+          renderItem={({ item }) => <ImpactCard item={item} />}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.list}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefetching}
+              onRefresh={onRefresh}
+              tintColor={COLORS.primary[500]}
+            />
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
+              <Ionicons name="images-outline" size={48} color={COLORS.text.muted} />
+              <Text style={[styles.emptyText, { color: COLORS.text.muted }]}>
+                No impact content yet. Chat with your AI co-founder to generate some!
+              </Text>
+            </View>
+          }
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -287,5 +274,16 @@ const styles = StyleSheet.create({
     color: COLORS.primary[500],
     fontSize: FONT_SIZES.sm,
     fontWeight: '600',
+  },
+  emptyState: {
+    alignItems: 'center',
+    paddingTop: SPACING.xxl,
+    paddingHorizontal: SPACING.xl,
+  },
+  emptyText: {
+    fontSize: FONT_SIZES.md,
+    textAlign: 'center',
+    marginTop: SPACING.md,
+    lineHeight: 22,
   },
 });
